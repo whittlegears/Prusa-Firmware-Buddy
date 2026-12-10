@@ -298,14 +298,12 @@ set_feature_for_printers_master_board(HAS_PHASE_STEPPING_SELFTEST "iX" "XL")
 set_feature_for_printers_master_board(HAS_PHASE_STEPPING_CALIBRATION "XL" "iX" "COREONE")
 set(PRINTERS_WITH_BURST_STEPPING "XL" "MK4" "iX" "COREONE")
 # An ARTME print head has no Nextruder. A SuperPINDA on the heatbreak thermistor input (PA6, as on the
-# MK3.5) probes the bed, so there is no load cell and no heatbreak thermistor. The MMU port carries
-# the ARTME link, there is no filament to retract, and the stock self-test checks Nextruder parts.
+# MK3.5) probes the bed, so there is no load cell and no heatbreak thermistor, and there is no
+# filament to retract.
 if(ARTME_LINK)
   set(HAS_LOADCELL NO)
   set(HAS_HEATBREAK_TEMP NO)
-  set(HAS_MMU2 NO)
   set(HAS_AUTO_RETRACT NO)
-  set(HAS_SELFTEST NO)
 endif()
 set_feature_for_printers_master_board(
   HAS_INPUT_SHAPER_CALIBRATION "MK4" "MK3.5" "XL" "XL_DEV_KIT" "COREONE"
