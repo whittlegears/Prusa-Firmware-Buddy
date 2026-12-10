@@ -729,8 +729,10 @@ float run_z_probe(float expected_trigger_z, bool single_only, bool *endstop_trig
         UNUSED(z);
       #endif
 
-      if (single_only)
-        break;
+      #if TOTAL_PROBING > 2
+        if (single_only)
+          break;
+      #endif
 
       #if TOTAL_PROBING > 2
         // Small Z raise after all but the last probe

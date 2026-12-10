@@ -11,6 +11,7 @@
 #include <gcode/gcode.h>
 
 #include <algorithm>
+#include <numeric>
 #include <vector>
 #include <cmath>
 #include <numbers>

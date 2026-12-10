@@ -4,6 +4,7 @@
 #include <cmath>
 #include <config_store/store_instance.hpp>
 #include <marlin_server.hpp>
+#include <metric.h>
 #include <marlin_server_shared.h>
 #include <option/has_chamber_vents.h>
 #include <option/has_xbuddy_extension.h>
