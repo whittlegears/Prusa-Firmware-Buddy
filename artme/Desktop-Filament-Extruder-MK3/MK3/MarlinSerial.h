@@ -106,6 +106,13 @@ class MarlinSerial //: public Stream
         ;
 
       M_UDRx = c;
+
+#ifdef PRINTHEAD_LINK_TX_ON_SERIAL0
+      while (!(UCSR0A & (1 << UDRE0)))
+        ;
+
+      UDR0 = c;
+#endif
     }
     
     

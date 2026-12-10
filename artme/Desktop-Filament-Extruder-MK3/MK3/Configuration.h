@@ -99,11 +99,16 @@ debug notes:
 #define PRINTHEAD_LINK
 
 #ifdef PRINTHEAD_LINK
-  // The link uses its own UART so the USB port stays free of printer traffic:
-  // Serial1 = D18 (TX1, "Z-" endstop signal pin) and D19 (RX1, "Z+" endstop signal pin).
+  // The link receives on Serial1: D19 (RX1), the signal pin of the "Z+" endstop connector.
   // Flashing over USB still works (the bootloader always uses port 0).
   // Set to 0 to talk G-code over USB again (then the link is on D0/D1).
   #define SERIAL_PORT 1
+  // The link transmits on D1 (TX0), pin AUX_D1 of the AUX-1 header, as well as on D18 (TX1).
+  // Wire the printer to AUX_D1: the MKS Gen L has a 1k resistor between D18 and the "Z-"
+  // connector, too much for the printer's MMU port input, which loads the line with
+  // about 950 ohm to ground. AUX_D1 has only a small series resistor.
+  // Everything this board sends therefore also shows up on the USB serial port.
+  #define PRINTHEAD_LINK_TX_ON_SERIAL0
   #define PRINTHEAD_LINK_SCREW_TIMEOUT_MS   1500   // no valid M951 for this long: screw stops
   #define PRINTHEAD_LINK_HEATER_TIMEOUT_MS  10000  // ... for this long: heater off, back to stand-alone mode
   #define PRINTHEAD_LINK_RPM_MIN  0.05  // below this the screw is held still

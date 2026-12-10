@@ -96,6 +96,14 @@ void MarlinSerial::begin(long baud)
   sbi(M_UCSRxB, M_RXENx);
   sbi(M_UCSRxB, M_TXENx);
   sbi(M_UCSRxB, M_RXCIEx);
+
+#ifdef PRINTHEAD_LINK_TX_ON_SERIAL0
+  // Transmit-only copy of the link on UART0 (D1), same speed. See Configuration.h.
+  UCSR0A = useU2X ? (1 << U2X0) : 0;
+  UBRR0H = baud_setting >> 8;
+  UBRR0L = baud_setting;
+  UCSR0B = (1 << TXEN0);
+#endif
 }
 
 void MarlinSerial::end()

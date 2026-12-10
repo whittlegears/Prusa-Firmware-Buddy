@@ -45,16 +45,26 @@ the extruder answers `PH T:<barrel temp> /<target> R:<rpm> F:<flags>`.
 
 ## Wiring
 
-Three wires, **data and ground only**. Do not connect any power pin of the MMU port.
+A step-by-step guide for people without an electronics background is in
+[`artme/WIRING.md`](WIRING.md). The short version:
 
-| xBuddy extension MMU port | MKS Gen L |
+Three wires, **data and ground only**. Do not connect any power pin of the MMU port
+(pin 5 is 5 V, pins 10 and 12 are 24 V).
+
+| xBuddy extension MMU port (J1, 12-pin) | MKS Gen L |
 | --- | --- |
-| TX | D19 (RX1), signal pin of the `Z+` endstop connector |
-| RX | D18 (TX1), signal pin of the `Z-` endstop connector |
-| GND | GND |
+| pin 1, TX (printer sends) | `D19`, signal pin of the `Z+` endstop connector |
+| pin 3, RX (printer receives) | `TX` pin of the `AUX-1` header (D1) |
+| pin 7, 9 or 11, GND | `GND` pin of the `Z+` endstop connector |
 
-Check the MMU port pinout against Prusa's board documentation before connecting; it is
-not recorded in this repository. An MMU3 cannot be used at the same time.
+The MMU port pinout is from Prusa's published schematic of the extension board
+(`MK4-xBuddyExtension-06.pdf`); the MKS pins are from Makerbase's schematic and pinout
+drawing. Neither has been checked on real boards. An MMU3 cannot be used at the same time.
+
+The ARTME does not answer on the `Z-` connector (D18): the MKS Gen L has a 1 kΩ resistor
+in that line, and the MMU port input loads it with about 950 Ω to ground, so the signal
+would only reach about half the level the printer needs. The firmware therefore also
+transmits on D1, which has only a small series resistor.
 
 ## Bed probe (SuperPINDA)
 
@@ -63,11 +73,15 @@ probed with the SuperPINDA from a Prusa MK3S+, as on the MK3.5:
 
 - The probe signal goes to mainboard pin **PA6**, the input the heatbreak thermistor
   uses on a stock Core One. The firmware reads it as an inverted digital input with no
-  pull resistor, exactly as the MK3.5 build does.
-- The probe also needs 5 V and ground. Which connector and pin carry PA6, 5 V and
-  ground on the Core One's board is **not recorded in this repository and has not been
-  checked**. Find it in Prusa's xBuddy documentation or the MK3.5 wiring guide before
-  connecting anything.
+  internal pull resistor, exactly as the MK3.5 build does.
+- In Prusa's published xBuddy schematic (`FDM-xBUDDY-44.pdf`) PA6 leaves the board only
+  on pin 11 of the 22-pin toolhead connector, where pin 14 is 5 V and pins 5, 7 and 9
+  are ground. On the Nextruder's LoveBoard that line is the "NTC heatsink" socket. There
+  is no separate probe socket on the mainboard. Whether the board in a Core One matches
+  that schematic revision has **not been checked**.
+- The line has a 4.7 kΩ pull-up to 3.3 V and a 330 Ω series resistor on the mainboard.
+  What the SuperPINDA's output does electrically (voltage, open collector or driven) was
+  **not found in any document**; measure it before connecting. See `WIRING.md`.
 - Mount the probe vertically beside the barrel, tip about 1 mm above the nozzle tip,
   shielded from the barrel's heat.
 - Tell the firmware where the probe sits relative to the nozzle (mm, minus is left /
