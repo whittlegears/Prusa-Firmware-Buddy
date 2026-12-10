@@ -16,6 +16,7 @@
 #include "timing_precise.hpp"
 #include <option/has_burst_stepping.h>
 #include <option/has_i2c_expander.h>
+#include <option/has_artme_link.h>
 #include <printers.h>
 
 // breakpoint
@@ -347,7 +348,9 @@ void hw_adc1_init() {
     config_adc_ch(&hadc1, ADC_CHANNEL_10, AdcChannel::hotend_T);
     config_adc_ch(&hadc1, ADC_CHANNEL_4, AdcChannel::heatbed_T);
     config_adc_ch(&hadc1, ADC_CHANNEL_5, AdcChannel::heatbed_U);
+    #if !HAS_ARTME_LINK()
     config_adc_ch(&hadc1, ADC_CHANNEL_6, AdcChannel::heatbreak_T);
+    #endif
     config_adc_ch(&hadc1, ADC_CHANNEL_3, AdcChannel::hotend_U);
     config_adc_ch(&hadc1, ADC_CHANNEL_VREFINT, AdcChannel::vref);
     config_adc_ch(&hadc1, ADC_CHANNEL_TEMPSENSOR, AdcChannel::mcu_temperature);

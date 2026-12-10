@@ -310,6 +310,12 @@ set_feature_for_printers(
   "COREONE"
   )
 set_feature_for_printers(HAS_HUMAN_INTERACTIONS "MINI" "MK4" "MK3.5" "XL" "COREONE")
+# An ARTME print head has no Nextruder. A SuperPINDA on the heatbreak thermistor input (PA6, as on the
+# MK3.5) probes the bed, so there is no load cell and no heatbreak thermistor.
+if(ARTME_LINK)
+  set(HAS_LOADCELL NO)
+  set(HAS_HEATBREAK_TEMP NO)
+endif()
 set_feature_for_printers_master_board(HAS_LOADCELL "MK4" "iX" "XL" "XL_DEV_KIT" "COREONE")
 set_feature_for_printers_master_board(HAS_SHEET_PROFILES "MK3.5" "MINI")
 set_feature_for_printers_master_board(HAS_HEATBREAK_TEMP "MK4" "iX" "XL" "XL_DEV_KIT" "COREONE")
@@ -568,7 +574,11 @@ else()
 endif()
 define_boolean_option(HAS_BURST_STEPPING ${HAS_BURST_STEPPING})
 
-if((${BOARD} STREQUAL "DWARF") OR (${BOARD} STREQUAL "XBUDDY" AND NOT PRINTER STREQUAL "MK3.5"))
+if((${BOARD} STREQUAL "DWARF")
+   OR (${BOARD} STREQUAL "XBUDDY"
+       AND NOT PRINTER STREQUAL "MK3.5"
+       AND NOT ARTME_LINK)
+   )
   set(HAS_LOADCELL_HX717 YES)
 else()
   set(HAS_LOADCELL_HX717 NO)

@@ -6,6 +6,7 @@
 #include <device/peripherals.h>
 #include <stdint.h>
 #include "printers.h"
+#include <option/has_artme_link.h>
 #include "MarlinPin.h"
 #include "sum_ring_buffer.hpp"
 #include <device/hal.h>
@@ -112,7 +113,9 @@ enum AD1 { // ADC1 channels
     hotend_T,
     heatbed_T,
     heatbed_U,
+    #if !HAS_ARTME_LINK()
     heatbreak_T,
+    #endif
     hotend_U,
     vref,
     mcu_temperature,
@@ -466,7 +469,7 @@ inline void sampleNozzle() {
 }
 
 inline uint16_t bed() { return adcDma1.get_and_shift_channel(AdcChannel::heatbed_T); }
-    #if (!PRINTER_IS_PRUSA_MK3_5())
+    #if (!PRINTER_IS_PRUSA_MK3_5() && !HAS_ARTME_LINK())
 inline uint16_t heatbreakTemp() { return adcDma1.get_and_shift_channel(AdcChannel::heatbreak_T); }
     #endif
 inline uint16_t boardTemp() { return adcDma3.get_and_shift_channel(AdcChannel::board_T); }
