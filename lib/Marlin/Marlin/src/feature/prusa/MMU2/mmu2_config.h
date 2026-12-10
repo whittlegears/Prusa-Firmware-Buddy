@@ -2,6 +2,7 @@
 #include <stdint.h>
 #ifndef UNITTEST
     #include <option/has_loadcell.h>
+    #include <option/has_artme_link.h>
 #else
     // @@TODO find a better way of separating load cell and MMU for unit tests
     // Beware - unit tests have been developed for Try-Load, therefore we pretend LoadCell is not present
@@ -47,7 +48,8 @@ static constexpr float MMU2_RETRY_UNLOAD_FINISH_FEED_RATE = 20.0f; // mm/s
 static constexpr float MMU2_EXTRUDER_NOZZLE_LENGTH = 20.F;
 #ifdef USE_TRY_LOAD
     #ifndef UNITTEST
-        #if not PRINTER_IS_PRUSA_MK3_5()
+        // An ARTME build has no load cell either, but its MMU port carries the ARTME link, so the MMU is never used
+        #if not PRINTER_IS_PRUSA_MK3_5() && !HAS_ARTME_LINK()
             #error "Beware - this part has been tuned for MK35 (copied from MK3S), it probably won't work for MK4 anymore"
         #endif
     #endif

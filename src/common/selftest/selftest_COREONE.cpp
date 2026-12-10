@@ -12,8 +12,11 @@
 #include "selftest_fsensor_interface.hpp"
 #include "selftest_heater_config.hpp"
 #include "selftest_heaters_interface.hpp"
-#include "selftest_loadcell_config.hpp"
-#include "selftest_loadcell_interface.hpp"
+#include <option/has_loadcell.h>
+#if HAS_LOADCELL()
+    #include "selftest_loadcell_config.hpp"
+    #include "selftest_loadcell_interface.hpp"
+#endif
 #include "selftest_result_type.hpp"
 #include "selftest_types.hpp"
 
@@ -131,6 +134,7 @@ static constexpr HeaterConfig_t Config_HeaterBed = {
     .min_pwm_to_measure = 26
 };
 
+#if HAS_LOADCELL()
 static constexpr LoadcellConfig_t Config_Loadcell[] = { {
     .partname = "Loadcell",
     .tool_nr = 0,
@@ -146,6 +150,7 @@ static constexpr LoadcellConfig_t Config_Loadcell[] = { {
     .z_extra_pos_fr = uint32_t(maxFeedrates[Z_AXIS]),
     .max_validation_time = 1000,
 } };
+#endif
 
 static constexpr std::array<const FSensorConfig_t, HOTENDS> Config_FSensor = { {
     { .extruder_id = 0 },
@@ -184,7 +189,9 @@ protected:
     selftest::IPartHandler *pZAxis;
     std::array<selftest::IPartHandler *, HOTENDS> pNozzles;
     selftest::IPartHandler *pBed;
+#if HAS_LOADCELL()
     std::array<selftest::IPartHandler *, HOTENDS> m_pLoadcell;
+#endif
     std::array<selftest::IPartHandler *, HOTENDS> pFSensor;
 
     SelftestResult m_result;
@@ -242,9 +249,11 @@ void CSelftest::Loop() {
         phaseSelftestStart();
         break;
     case stsLoadcell:
+#if HAS_LOADCELL()
         if (selftest::phaseLoadcell(ToolMask::AllTools, m_pLoadcell, Config_Loadcell)) {
             return;
         }
+#endif
         break;
     case stsWait_loadcell:
         if (phaseWait()) {
@@ -368,9 +377,11 @@ bool CSelftest::Abort() {
     for (auto &pNozzle : pNozzles) {
         abort_part(&pNozzle);
     }
+#if HAS_LOADCELL()
     for (auto &loadcell : m_pLoadcell) {
         abort_part(&loadcell);
     }
+#endif
     abort_part((selftest::IPartHandler **)&pFSensor);
     m_State = stsAborted;
 
@@ -448,7 +459,11 @@ void CSelftest::next() {
         break;      // current state cannot be run
 #endif
     case stsZAxis: // loadcell and both X and Y must be OK to test Z
-        if (m_result.tools[0].loadcell == TestResult_Passed && m_result.xaxis == TestResult_Passed && m_result.yaxis == TestResult_Passed) {
+        if (
+#if HAS_LOADCELL()
+            m_result.tools[0].loadcell == TestResult_Passed &&
+#endif
+            m_result.xaxis == TestResult_Passed && m_result.yaxis == TestResult_Passed) {
             return; // current state can be run
         }
         m_result.zaxis = TestResult_Unknown;

@@ -38,6 +38,7 @@
  */
 #pragma once
 #include "printers.h"
+#include <option/has_artme_link.h>
 #include <device/board.h>
 #include "FreeRTOS.h"
 #include "MarlinPin.hpp"
@@ -137,7 +138,8 @@ inline constexpr SPI_HandleTypeDef *hw_get_spi_side_strip() {
         #define MARLIN_PORT_Y_DIR   MARLIN_PORT_D
         #define MARLIN_PIN_NR_Y_DIR MARLIN_PIN_NR_4
 
-        #if PRINTER_IS_PRUSA_MK3_5()
+        #if PRINTER_IS_PRUSA_MK3_5() || HAS_ARTME_LINK()
+            // PINDA / SuperPINDA signal
             #define MARLIN_PORT_Z_MIN   MARLIN_PORT_A
             #define MARLIN_PIN_NR_Z_MIN MARLIN_PIN_NR_6
         #else
@@ -257,7 +259,7 @@ inline constexpr SPI_HandleTypeDef *hw_get_spi_side_strip() {
         #define MARLIN_PIN_NR_TEMP_BED MARLIN_PIN_NR_4 // ADC
     #endif
 
-    #if (!PRINTER_IS_PRUSA_MK3_5())
+    #if (!PRINTER_IS_PRUSA_MK3_5() && !HAS_ARTME_LINK())
         #define MARLIN_PORT_TEMP_HEATBREAK   MARLIN_PORT_A
         #define MARLIN_PIN_NR_TEMP_HEATBREAK MARLIN_PIN_NR_6 // ADC
     #endif // !PRINTER_IS_PRUSA_MK3_5()
@@ -274,6 +276,16 @@ inline constexpr SPI_HandleTypeDef *hw_get_spi_side_strip() {
  * @{
  */
 // clang-format off
+    #if HAS_ARTME_LINK()
+        // SuperPINDA instead of the Nextruder load cell
+        #define PIN_TABLE_XBUDDY_PROBE(MACRO_FUNCTION) \
+            MACRO_FUNCTION(buddy::hw::InterruptPin_Inverted, zMin, BUDDY_PIN(Z_MIN), IMode::IT_rising_falling COMMA Pull::none COMMA ISR_PRIORITY_ENDSTOP COMMA 0, endstop_ISR)
+    #else
+        #define PIN_TABLE_XBUDDY_PROBE(MACRO_FUNCTION) \
+            MACRO_FUNCTION(buddy::hw::InterruptPin, hx717Dout, buddy::hw::IoPort::E COMMA buddy::hw::IoPin::p7, IMode::IT_falling COMMA Pull::up COMMA ISR_PRIORITY_HX717_HARD COMMA 0 COMMA false, buddy::hw::hx717_irq) \
+            MACRO_FUNCTION(buddy::hw::InterruptPin, hx717Soft, buddy::hw::IoPort::E COMMA buddy::hw::IoPin::p3, IMode::IT_rising_falling COMMA Pull::down COMMA ISR_PRIORITY_HX717_SOFT COMMA 0 COMMA false, buddy::hw::hx717_soft) \
+            MACRO_FUNCTION(buddy::hw::OutputPin, hx717Sck, buddy::hw::IoPort::G COMMA buddy::hw::IoPin::p1, Pin::State::low COMMA OMode::pushPull COMMA OSpeed::very_high, buddy::hw::noHandler)
+    #endif
     #if (BOARD_IS_BUDDY())
         #define PIN_TABLE_BOARD_SPECIFIC(MACRO_FUNCTION) \
             MACRO_FUNCTION(buddy::hw::InterruptPin, zMin, BUDDY_PIN(Z_MIN), IMode::IT_rising_falling COMMA Pull::up COMMA ISR_PRIORITY_ENDSTOP COMMA 0, endstop_ISR) \
@@ -391,9 +403,7 @@ inline constexpr SPI_HandleTypeDef *hw_get_spi_side_strip() {
             MACRO_FUNCTION(buddy::hw::InputPin, fanTach, buddy::hw::IoPort::E COMMA buddy::hw::IoPin::p10, IMode::input COMMA Pull::up, buddy::hw::noHandler) \
             MACRO_FUNCTION(buddy::hw::InputOutputPin, touch_sig, buddy::hw::IoPort::C COMMA buddy::hw::IoPin::p8, IMode::input COMMA Pull::none, buddy::hw::noHandler) \
             MACRO_FUNCTION(buddy::hw::OutputPin, tachoSelectPrintFan, buddy::hw::IoPort::F COMMA buddy::hw::IoPin::p13, Pin::State::low COMMA OMode::pushPull COMMA OSpeed::high, buddy::hw::noHandler) \
-            MACRO_FUNCTION(buddy::hw::InterruptPin, hx717Dout, buddy::hw::IoPort::E COMMA buddy::hw::IoPin::p7, IMode::IT_falling COMMA Pull::up COMMA ISR_PRIORITY_HX717_HARD COMMA 0 COMMA false, buddy::hw::hx717_irq) \
-            MACRO_FUNCTION(buddy::hw::InterruptPin, hx717Soft, buddy::hw::IoPort::E COMMA buddy::hw::IoPin::p3, IMode::IT_rising_falling COMMA Pull::down COMMA ISR_PRIORITY_HX717_SOFT COMMA 0 COMMA false, buddy::hw::hx717_soft) \
-            MACRO_FUNCTION(buddy::hw::OutputPin, hx717Sck, buddy::hw::IoPort::G COMMA buddy::hw::IoPin::p1, Pin::State::low COMMA OMode::pushPull COMMA OSpeed::very_high, buddy::hw::noHandler)
+            PIN_TABLE_XBUDDY_PROBE(MACRO_FUNCTION)
     #else
         #error "Unknown board."
     #endif // #if (BOARD_TYPE == BUDDY_BOARD)

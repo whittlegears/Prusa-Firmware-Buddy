@@ -6,6 +6,7 @@
 #include <device/peripherals.h>
 #include <buddy/priorities_config.h>
 #include <option/has_burst_stepping.h>
+#include <option/has_artme_link.h>
 
 void HAL_TIM_MspPostInit(TIM_HandleTypeDef *htim);
 
@@ -134,7 +135,7 @@ void HAL_ADC_MspInit(ADC_HandleTypeDef *hadc) {
          * PA6     ------> ADC1_IN6
          */
 
-#if (BOARD_IS_XBUDDY() && PRINTER_IS_PRUSA_MK3_5())
+#if (BOARD_IS_XBUDDY() && (PRINTER_IS_PRUSA_MK3_5() || HAS_ARTME_LINK()))
         analog_gpio_init(GPIOA, THERM_1_Pin | HEATER_VOLTAGE_Pin | BED_VOLTAGE_Pin); /*Initialize GPIOA pins as analog input*/
         analog_gpio_init(THERM_0_GPIO_Port, THERM_0_Pin);
 #elif BOARD_IS_XBUDDY()
@@ -214,7 +215,7 @@ void HAL_ADC_MspDeInit(ADC_HandleTypeDef *hadc) {
 #if (BOARD_IS_BUDDY())
                 | THERM_PINDA_Pin
 #endif
-#if (BOARD_IS_XBUDDY() && (!PRINTER_IS_PRUSA_MK3_5()))
+#if (BOARD_IS_XBUDDY() && (!PRINTER_IS_PRUSA_MK3_5()) && !HAS_ARTME_LINK())
                 | THERM_HEATBREAK_Pin
 #endif
         );

@@ -25,6 +25,7 @@
 
 #include "hw_configuration.hpp"
 #include <Marlin/src/core/macros.h>
+#include <option/has_artme_link.h>
 #include <option/has_loadcell.h>
 #include <option/has_mmu2.h>
 #include <option/has_precise_homing_corexy.h>
@@ -365,7 +366,10 @@
 #define TEMP_SENSOR_4 0
 #define TEMP_SENSOR_5 0
 #define TEMP_SENSOR_BED 2004
-#define TEMP_SENSOR_HEATBREAK 2008
+#if !HAS_ARTME_LINK()
+    // The ARTME print head has no heatbreak; its thermistor input carries the SuperPINDA signal instead
+    #define TEMP_SENSOR_HEATBREAK 2008
+#endif
 
 #define TEMP_SENSOR_BOARD 2000
 #define TEMP_SENSOR_CHAMBER 0
@@ -515,7 +519,9 @@
 //===========================================================================
 
 //PID autocooling
-#define PIDTEMPHEATBREAK
+#if !HAS_ARTME_LINK()
+    #define PIDTEMPHEATBREAK
+#endif
 
 #if ENABLED(PIDTEMPHEATBREAK)
     //#define PID_HEATBREAK_DEBUG // enable debug output for heatbreak fan PID regulator
@@ -909,9 +915,19 @@
 //#define Y_PROBE_OFFSET_FROM_EXTRUDER 5   // Y offset: -front +behind [the nozzle]
 //#define Z_PROBE_OFFSET_FROM_EXTRUDER -0.40 //Z offset: -below +above  [the nozzle]
 
+#if HAS_ARTME_LINK()
+    // SuperPINDA beside the ARTME barrel. X and Y are where the probe sits relative to the nozzle [mm];
+    // measure them on the finished mount and change them here. The height difference is set at
+    // run time with the Z offset (M851 Z / live Z), so Z stays 0 here.
+    #define ARTME_PINDA_OFFSET_X 30 // -left +right of the nozzle
+    #define ARTME_PINDA_OFFSET_Y 0 // -front +behind the nozzle
+    #define NOZZLE_TO_PROBE_OFFSET \
+        { ARTME_PINDA_OFFSET_X, ARTME_PINDA_OFFSET_Y, 0 }
+#else
 //Load Cell
 #define NOZZLE_TO_PROBE_OFFSET \
     { 0, 0, 0 }
+#endif
 
 // Certain types of probes need to stay away from edges
 #define MIN_PROBE_EDGE 0
@@ -923,10 +939,18 @@
 #define XY_PROBE_SPEED 180 * 44
 
 // Feedrate (mm/m) for the first approach when double-probing (MULTIPLE_PROBING == 2)
-#define Z_PROBE_SPEED_FAST 6 * 100
+#if HAS_ARTME_LINK()
+    #define Z_PROBE_SPEED_FAST (8 * 60)
+#else
+    #define Z_PROBE_SPEED_FAST 6 * 100
+#endif
 
 // Feedrate (mm/m) for the "accurate" probe of each point
-#define Z_PROBE_SPEED_SLOW 70
+#if HAS_ARTME_LINK()
+    #define Z_PROBE_SPEED_SLOW (Z_PROBE_SPEED_FAST / 3)
+#else
+    #define Z_PROBE_SPEED_SLOW 70
+#endif
 
 // [ms] delay before first Z probe for taring
 #define Z_FIRST_PROBE_DELAY 300
@@ -943,7 +967,11 @@
 //   Set to 2 for a fast/slow probe, using the second probe result.
 //   Set to 3 or more for slow probes, averaging the results.
 // For loadcell, specifies the maximum number of tries per probing point.
-#define MULTIPLE_PROBING 40
+#if HAS_ARTME_LINK()
+    #define MULTIPLE_PROBING 2 // inductive probe: fast approach, then one slow measurement
+#else
+    #define MULTIPLE_PROBING 40
+#endif
 
 //#define EXTRA_PROBING 1
 
@@ -963,8 +991,14 @@
  */
 #define Z_CLEARANCE_BEFORE_PROBING 5 // Z Clearance before first MBL probe
 #define Z_CLEARANCE_DEPLOY_PROBE 0 // Z Clearance for Deploy/Stow
-#define Z_CLEARANCE_BETWEEN_PROBES 0.3 // Z Clearance between probe points 1
-#define Z_CLEARANCE_MULTI_PROBE 0.3 // Z Clearance between multiple probes
+#if HAS_ARTME_LINK()
+    // an inductive probe has to rise far enough to switch off again
+    #define Z_CLEARANCE_BETWEEN_PROBES 1 // Z Clearance between probe points
+    #define Z_CLEARANCE_MULTI_PROBE 0.5 // Z Clearance between multiple probes
+#else
+    #define Z_CLEARANCE_BETWEEN_PROBES 0.3 // Z Clearance between probe points 1
+    #define Z_CLEARANCE_MULTI_PROBE 0.3 // Z Clearance between multiple probes
+#endif
 #define Z_AFTER_PROBING 2 // Z position after probing is done 2
 
 #define Z_PROBE_LOW_POINT -5 // Farthest distance below the trigger-point to go before stopping
@@ -1283,10 +1317,16 @@
 #define Z_SAFE_HOMING
 
 #if ENABLED(Z_SAFE_HOMING)
+  #if HAS_ARTME_LINK()
+    // inductive probe: home Z over the middle of the steel sheet, not at its edge
+    #define Z_SAFE_HOMING_X_POINT (X_BED_SIZE / 2) // X point for Z homing when homing all axes (G28).
+    #define Z_SAFE_HOMING_Y_POINT (Y_BED_SIZE / 2) // Y point for Z homing when homing all axes (G28).
+  #else
     #define Z_SAFE_HOMING_X_POINT (240) // X point for Z homing when homing all axes (G28).
     #define Z_SAFE_HOMING_Y_POINT (10) // Y point for Z homing when homing all axes (G28).
 
     #define DETECT_PRINT_SHEET
+  #endif
     #if ENABLED(DETECT_PRINT_SHEET)
         #define DETECT_PRINT_SHEET_X_POINT (245)
         #define DETECT_PRINT_SHEET_Y_POINT (0)

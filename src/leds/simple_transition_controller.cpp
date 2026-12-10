@@ -1,4 +1,5 @@
 #include "leds/simple_transition_controller.hpp"
+#include <timing.h>
 
 namespace leds {
 

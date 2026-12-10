@@ -297,6 +297,14 @@ set_feature_for_printers_master_board(HAS_PHASE_STEPPING_TOGGLE "XL")
 set_feature_for_printers_master_board(HAS_PHASE_STEPPING_SELFTEST "iX" "XL")
 set_feature_for_printers_master_board(HAS_PHASE_STEPPING_CALIBRATION "XL" "iX" "COREONE")
 set(PRINTERS_WITH_BURST_STEPPING "XL" "MK4" "iX" "COREONE")
+# An ARTME print head has no Nextruder. A SuperPINDA on the heatbreak thermistor input (PA6, as on the
+# MK3.5) probes the bed, so there is no load cell and no heatbreak thermistor, and there is no
+# filament to retract.
+if(ARTME_LINK)
+  set(HAS_LOADCELL NO)
+  set(HAS_HEATBREAK_TEMP NO)
+  set(HAS_AUTO_RETRACT NO)
+endif()
 set_feature_for_printers_master_board(
   HAS_INPUT_SHAPER_CALIBRATION "MK4" "MK3.5" "XL" "XL_DEV_KIT" "COREONE"
   )
@@ -330,6 +338,17 @@ set_feature_for_printers_master_board(HAS_PUPPY_MODULARBED "iX" "XL" "XL_DEV_KIT
 
 set_feature_for_printers_master_board(HAS_XBUDDY_EXTENSION "COREONE")
 set_feature_for_printers_master_board(XBUDDY_EXTENSION_VARIANT_STANDARD "COREONE")
+
+# ARTME 3D screw extruder used as the print head, wired to the MMU port of the xBuddy extension
+# board. Its own controller heats the barrel and turns the screw; see artme/README.md.
+set(ARTME_LINK
+    "OFF"
+    CACHE BOOL "Use an ARTME 3D screw extruder on the MMU port as the print head"
+    )
+if(ARTME_LINK AND NOT HAS_XBUDDY_EXTENSION)
+  message(FATAL_ERROR "ARTME_LINK needs a printer with the xBuddy extension board (COREONE)")
+endif()
+define_boolean_option(HAS_ARTME_LINK ${ARTME_LINK})
 
 # MK4 technically doesn't have door sensor but needs to check valid FW-HW
 set_feature_for_printers_master_board(HAS_DOOR_SENSOR "COREONE" "MK4")
@@ -557,7 +576,11 @@ else()
 endif()
 define_boolean_option(HAS_BURST_STEPPING ${HAS_BURST_STEPPING})
 
-if((${BOARD} STREQUAL "DWARF") OR (${BOARD} STREQUAL "XBUDDY" AND NOT PRINTER STREQUAL "MK3.5"))
+if((${BOARD} STREQUAL "DWARF")
+   OR (${BOARD} STREQUAL "XBUDDY"
+       AND NOT PRINTER STREQUAL "MK3.5"
+       AND NOT ARTME_LINK)
+   )
   set(HAS_LOADCELL_HX717 YES)
 else()
   set(HAS_LOADCELL_HX717 NO)
