@@ -330,6 +330,11 @@ struct CurrentStore
 #if HAS_ARTME_LINK()
     /// Melt volume the ARTME screw extruder pushes out per screw revolution [mm3]. Starting value only, has to be calibrated (M951 V).
     StoreItem<float, 300.f, ItemFlag::calibrations, journal::hash("ARTME mm3 per rev")> artme_mm3_per_rev;
+    /// Where the SuperPINDA sits relative to the ARTME nozzle [mm]: X -left +right, Y -front +behind (M951 X Y)
+    StoreItem<float, 30.f, ItemFlag::calibrations, journal::hash("ARTME probe offset X")> artme_probe_offset_x;
+    StoreItem<float, 0.f, ItemFlag::calibrations, journal::hash("ARTME probe offset Y")> artme_probe_offset_y;
+    /// Z offset: nozzle height when the SuperPINDA triggers, negated [mm] (M951 Z or live Z adjust)
+    StoreItem<float, 0.f, ItemFlag::calibrations, journal::hash("ARTME probe offset Z")> artme_probe_offset_z;
 #endif
 
 #if HAS_MMU2()

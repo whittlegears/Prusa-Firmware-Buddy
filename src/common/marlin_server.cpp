@@ -68,6 +68,10 @@
     #include "../Marlin/src/feature/prusa/MMU2/mmu2_mk4.h"
 #endif
 
+#include <option/has_artme_link.h>
+#if HAS_ARTME_LINK()
+    #include <feature/artme_link/artme_link.hpp>
+#endif
 #include <option/has_cancel_object.h>
 #if HAS_CANCEL_OBJECT()
     #include <feature/cancel_object/cancel_object.hpp>
@@ -1101,6 +1105,9 @@ static void settings_load() {
     (void)settings.reset();
 #if HAS_SHEET_PROFILES()
     probe_offset.z = SteelSheets::GetZOffset();
+#endif
+#if HAS_ARTME_LINK()
+    artme_link::load_probe_offset();
 #endif
 #if ENABLED(PIDTEMPBED)
     Temperature::temp_bed.pid.Kp = config_store().pid_bed_p.get();
@@ -3463,6 +3470,9 @@ static void _server_set_var(const Request &request) {
         marlin_vars().z_offset = request.set_variable.float_value;
 #if HAS_BED_PROBE
         probe_offset.z = marlin_vars().z_offset;
+    #if HAS_ARTME_LINK()
+        artme_link::probe_offset_z_changed();
+    #endif
 #endif // HAS_BED_PROBE
         return;
     }

@@ -32,4 +32,18 @@ float commanded_rpm();
 float mm3_per_rev();
 void set_mm3_per_rev(float value);
 
+/// The bed is probed by a SuperPINDA beside the nozzle. Its offset from the nozzle is kept in the
+/// config store, because unlike the load cell of the Nextruder it is not zero.
+
+/// Copies the stored probe offset into Marlin. Called whenever Marlin settings are (re)loaded.
+void load_probe_offset();
+
+/// Sets and stores the probe offset. Values are clamped to what Marlin accepts.
+void set_probe_offset_xy(float x, float y);
+void set_probe_offset_z(float z);
+
+/// Tells the module that the Z offset was changed elsewhere (live Z adjust); it gets stored
+/// once it stops changing.
+void probe_offset_z_changed();
+
 } // namespace artme_link

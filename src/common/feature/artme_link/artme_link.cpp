@@ -7,6 +7,7 @@
 #include <config_store/store_instance.hpp>
 #include <logging/log.hpp>
 #include <module/planner.h>
+#include <module/probe.h>
 #include <module/stepper.h>
 #include <module/temperature.h>
 #include <numbers>
@@ -39,6 +40,18 @@ namespace {
 
     uint32_t last_step_ms = 0;
     bool e_tracking_started = false;
+
+    /// A Z offset changed by live adjust is written to flash once it has been left alone this long
+    constexpr int32_t z_offset_store_delay_ms = 3000;
+    bool z_offset_dirty = false;
+    uint32_t z_offset_changed_ms = 0;
+
+    void store_dirty_z_offset(uint32_t now) {
+        if (z_offset_dirty && ticks_diff(now, z_offset_changed_ms) >= z_offset_store_delay_ms) {
+            z_offset_dirty = false;
+            config_store().artme_probe_offset_z.set(probe_offset.z);
+        }
+    }
     float e_high_water_mm = 0;
 
     /// @returns filament length [mm] newly extruded since the last call
@@ -68,6 +81,8 @@ void step() {
         return;
     }
     last_step_ms = now;
+
+    store_dirty_z_offset(now);
 
     const auto state = buddy::puppies::xbuddy_extension.get_artme_state();
     const bool now_online = state && state->age_ms < offline_after_ms;
@@ -115,6 +130,31 @@ float mm3_per_rev() {
 
 void set_mm3_per_rev(float value) {
     config_store().artme_mm3_per_rev.set(std::max(value, 1.f));
+}
+
+void load_probe_offset() {
+    probe_offset.x = config_store().artme_probe_offset_x.get();
+    probe_offset.y = config_store().artme_probe_offset_y.get();
+    probe_offset.z = config_store().artme_probe_offset_z.get();
+    z_offset_dirty = false;
+}
+
+void set_probe_offset_xy(float x, float y) {
+    probe_offset.x = std::clamp<float>(x, -(X_BED_SIZE), X_BED_SIZE);
+    probe_offset.y = std::clamp<float>(y, -(Y_BED_SIZE), Y_BED_SIZE);
+    config_store().artme_probe_offset_x.set(probe_offset.x);
+    config_store().artme_probe_offset_y.set(probe_offset.y);
+}
+
+void set_probe_offset_z(float z) {
+    probe_offset.z = std::clamp<float>(z, Z_PROBE_OFFSET_RANGE_MIN, Z_PROBE_OFFSET_RANGE_MAX);
+    config_store().artme_probe_offset_z.set(probe_offset.z);
+    z_offset_dirty = false;
+}
+
+void probe_offset_z_changed() {
+    z_offset_dirty = true;
+    z_offset_changed_ms = ticks_ms();
 }
 
 } // namespace artme_link

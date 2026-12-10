@@ -5,7 +5,7 @@ mounted in place of the nozzle, so shredded plastic goes straight into the part 
 no filament step.
 
 The two machines keep their own controller boards. The Core One moves the axes, heats
-the bed and probes with the load cell. The ARTME board (MKS Gen L) heats the barrel and
+the bed and probes it with a SuperPINDA mounted beside the barrel. The ARTME board (MKS Gen L) heats the barrel and
 turns the screw. A three-wire data cable joins them.
 
 **Status: compiles, never run on hardware.** Treat the first power-up as a bench test,
@@ -56,8 +56,29 @@ Three wires, **data and ground only**. Do not connect any power pin of the MMU p
 Check the MMU port pinout against Prusa's board documentation before connecting; it is
 not recorded in this repository. An MMU3 cannot be used at the same time.
 
-On the printer, keep the Nextruder's board, load cell, fans and heatbreak thermistor
-connected. Unplug the Prusa nozzle heater and extruder motor.
+## Bed probe (SuperPINDA)
+
+The Nextruder, with its load cell and heatbreak thermistor, is not used. The bed is
+probed with the SuperPINDA from a Prusa MK3S+, as on the MK3.5:
+
+- The probe signal goes to mainboard pin **PA6**, the input the heatbreak thermistor
+  uses on a stock Core One. The firmware reads it as an inverted digital input with no
+  pull resistor, exactly as the MK3.5 build does.
+- The probe also needs 5 V and ground. Which connector and pin carry PA6, 5 V and
+  ground on the Core One's board is **not recorded in this repository and has not been
+  checked**. Find it in Prusa's xBuddy documentation or the MK3.5 wiring guide before
+  connecting anything.
+- Mount the probe vertically beside the barrel, tip about 1 mm above the nozzle tip,
+  shielded from the barrel's heat.
+- Tell the firmware where the probe sits relative to the nozzle (mm, minus is left /
+  towards the front): `M951 X30 Y0`. The default is X30 Y0.
+- Set the Z offset with `M951 Z<mm>` (normally negative; more negative moves the nozzle
+  closer to the bed). All three values are stored permanently.
+
+Z is homed with the probe over the middle of the bed. An inductive probe only senses
+the steel sheet, so the sheet has to be on the bed.
+
+Unplug the Prusa nozzle heater and extruder motor.
 
 ## Building and flashing
 
@@ -89,9 +110,13 @@ upload to "Arduino Mega 2560" over USB, as in ARTME's own instructions.
 
 - Screw response is slow next to a filament drive. Expect to need low speeds, low
   accelerations and no retraction; pressure advance has no meaning here.
-- The printer's selftest steps for the nozzle heater and extruder will fail. Skip them.
-- The filament sensor in the Nextruder sees no filament; turn it off in the printer
-  settings.
+- The printer's selftest steps for the nozzle heater, fans and filament sensor expect
+  Nextruder parts and will fail. Skip the selftest.
+- With no Nextruder there is no filament sensor and no hotend fans; turn the filament
+  sensor and the fan check off in the printer settings.
+- Without the load cell the printer no longer detects a missing print sheet, a nozzle
+  crash, or a stuck filament, and nozzle cleaning before probing is gone.
+- The MMU and auto-retract are not available in this build.
 - The ARTME safety cooldown still applies: barrel hot with the screw stopped for
   50 minutes halts the extruder, which the printer then reports as a lost link.
 - A nozzle target above 260 °C is cut to 260 °C by the extruder, so the printer would wait
