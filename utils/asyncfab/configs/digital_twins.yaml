@@ -1,0 +1,12 @@
+# Simulated machines. No hardware needed.
+tango:
+  host: localhost
+  port: 9095
+
+devices:
+  printer:
+    class_name: PrinterDigitalTwin
+    module_name: asyncfab.instruments.printer.digital_twin
+  filament_extruder:
+    class_name: FilamentExtruderDigitalTwin
+    module_name: asyncfab.instruments.filament_extruder.digital_twin
