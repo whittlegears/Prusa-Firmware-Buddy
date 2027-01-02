@@ -47,6 +47,11 @@
 #include <string_view>
 #include <variant>
 
+#include <option/has_mcp_server.h>
+#if HAS_MCP_SERVER() || defined(UNITTESTS)
+    #include "mcp_command.h"
+#endif
+
 #if NETWORKING_BENCHMARK_ENABLED
     #include "networking_benchmark.h"
 #endif
@@ -153,6 +158,10 @@ namespace handler {
         printer::JobCommand,
         printer::FileInfo,
         printer::FileCommand,
+#if HAS_MCP_SERVER() || defined(UNITTESTS)
+        mcp::McpCommand,
+        SendJson<mcp::ReplyRenderer>,
+#endif
 #if NETWORKING_BENCHMARK_ENABLED
         NetworkingBenchmark,
 #endif
