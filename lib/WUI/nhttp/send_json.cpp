@@ -96,5 +96,8 @@ void SendJson<Renderer>::step(std::string_view, bool, uint8_t *buffer, size_t bu
 template class SendJson<EmptyRenderer>;
 template class SendJson<TransferRenderer>;
 template class SendJson<StatusRenderer>;
+#if HAS_MCP_SERVER() || defined(UNITTESTS)
+template class SendJson<mcp::ReplyRenderer>;
+#endif
 
 } // namespace nhttp::handler

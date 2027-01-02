@@ -41,6 +41,13 @@ target_sources(
             wui_api.cpp
   )
 
+if(HAS_MCP_SERVER)
+  target_sources(
+    WUI INTERFACE link_content/mcp_api.cpp nhttp/mcp_command.cpp nhttp/mcp_printer_marlin.cpp
+                  nhttp/mcp_request.cpp
+    )
+endif()
+
 if(MDNS)
   target_sources(WUI INTERFACE mdns/mdns.c mdns/mdns_domain.c mdns/mdns_out.c)
 endif()

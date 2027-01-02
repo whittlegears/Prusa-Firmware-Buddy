@@ -1,0 +1,7 @@
+# Any server with an OpenAI-compatible chat API that supports tool calls.
+agent:
+  base_url: http://localhost:11434/v1/  # Ollama; LM Studio uses port 1234
+  model: gemma4:31b
+  # api_key_env: MY_API_KEY  # environment variable, for hosted models only
+  mcp_url: http://127.0.0.1:8010/mcp
+  max_steps: 10

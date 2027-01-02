@@ -1,0 +1,22 @@
+# The blocklist is part of the safety boundary. Add commands your model must
+# not use, for all machines under "*" or for one Tango class.
+tango:
+  host: localhost
+  port: 9095
+
+mcp:
+  name: asyncfab
+  transport: streamable-http
+  # There is no login. Only change this on a network you trust.
+  http_host: 127.0.0.1
+  http_port: 8010
+  blocked_classes:
+    - DataBase
+    - DServer
+  blocked_functions:
+    "*":
+      - Init
+      - State
+      - Status
+      - Connect  # restarts the ARTME extruder
+      - Disconnect

@@ -12,6 +12,7 @@ add_executable(
   ${CMAKE_CURRENT_SOURCE_DIR}/req_parser_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/job_command_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/file_command_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/mcp_tests.cpp
   # ${CMAKE_CURRENT_SOURCE_DIR}/segmented_json_rendering.cpp
   # Tested files
   ${CMAKE_SOURCE_DIR}/lib/WUI/nhttp/common_selectors.cpp
@@ -21,6 +22,9 @@ add_executable(
   ${CMAKE_SOURCE_DIR}/lib/WUI/nhttp/gcode_preview.cpp
   ${CMAKE_SOURCE_DIR}/lib/WUI/nhttp/server.cpp
   ${CMAKE_SOURCE_DIR}/lib/WUI/nhttp/job_command.cpp
+  ${CMAKE_SOURCE_DIR}/lib/WUI/link_content/mcp_api.cpp
+  ${CMAKE_SOURCE_DIR}/lib/WUI/nhttp/mcp_command.cpp
+  ${CMAKE_SOURCE_DIR}/lib/WUI/nhttp/mcp_request.cpp
   ${CMAKE_SOURCE_DIR}/lib/WUI/nhttp/static_mem.cpp
   ${CMAKE_SOURCE_DIR}/lib/WUI/nhttp/splice.cpp
   ${CMAKE_SOURCE_DIR}/lib/WUI/nhttp/send_file.cpp

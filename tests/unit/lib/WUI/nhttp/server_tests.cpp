@@ -19,6 +19,7 @@
 #include <nhttp/server.h>
 #include <nhttp/common_selectors.h>
 #include <nhttp/headers.h>
+#include <link_content/mcp_api.h>
 #include <lwip/altcp.h>
 #include <lwip/priv/altcp_priv.h>
 #include "time_mock.h"
@@ -220,7 +221,7 @@ class MockServerDefs final : public ServerDefs {
 private:
     friend class MockServer;
     vector<shared_ptr<ConnInfo>> &infos;
-    static const constexpr Selector *selectors_array[] = { &validate_request, &fake_index, &fake_api, &unknown_request };
+    static const constexpr Selector *selectors_array[] = { &validate_request, &fake_index, &fake_api, &nhttp::link_content::mcp_api, &unknown_request };
     altcp_pcb *new_conn() const {
         MockConn *conn = new MockConn;
         infos.push_back(conn->info);
@@ -638,3 +639,73 @@ TEST_CASE("Not authenticated digest error close") {
  *
  * * Posts… these are kind of chapter of its own.
  */
+
+TEST_CASE("MCP endpoint") {
+    MockServer server;
+    server.set_password("SECRET");
+    const auto conn = server.new_conn();
+    const string body = R"({"jsonrpc":"2.0","id":1,"method":"ping"})";
+    const auto request = [&](const string &method, const string &key, const string &extra) {
+        return method + " /mcp HTTP/1.1\r\nHost: printer\r\nAccept: application/json, text/event-stream\r\nContent-Type: application/json\r\nX-Api-Key: " + key + "\r\n" + extra + "\r\n";
+    };
+    const string length = "Content-Length: " + std::to_string(body.size()) + "\r\n";
+
+    SECTION("Ping") {
+        server.send(conn, request("POST", "SECRET", length) + body);
+        const auto response = server.recv_all(conn);
+        INFO(response);
+        REQUIRE(response.starts_with("HTTP/1.1 200 OK"));
+        REQUIRE(response.find(R"({"jsonrpc":"2.0","id":1,"result":{}})") != string::npos);
+    }
+
+    SECTION("Split body, keep alive") {
+        for (int i = 0; i < 3; i++) {
+            server.send(conn, request("POST", "SECRET", length + "Connection: keep-alive\r\n"));
+            REQUIRE(server.recv_all(conn).empty());
+            server.send(conn, body.substr(0, 10));
+            server.send(conn, body.substr(10));
+            const auto response = server.recv_all(conn);
+            INFO(response);
+            REQUIRE(response.find(R"({"jsonrpc":"2.0","id":1,"result":{}})") != string::npos);
+        }
+    }
+
+    SECTION("Response in several packets") {
+        const string list = R"({"jsonrpc":"2.0","id":1,"method":"tools/list"})";
+        const string list_length = "Content-Length: " + std::to_string(list.size()) + "\r\n";
+
+        SECTION("Keep alive") {
+            server.send(conn, request("POST", "SECRET", list_length + "Connection: keep-alive\r\n") + list);
+            const auto response = server.recv_all(conn);
+            INFO(response);
+            REQUIRE(response.ends_with("\r\n0\r\n\r\n"));
+        }
+
+        SECTION("Close") {
+            server.send(conn, request("POST", "SECRET", list_length + "Connection: close\r\n") + list);
+            const auto response = server.recv_all(conn);
+            INFO(response);
+            REQUIRE(response.ends_with("]}}"));
+        }
+    }
+
+    SECTION("Wrong password") {
+        server.send(conn, request("POST", "WRONG", length) + body);
+        REQUIRE(server.recv_all(conn).starts_with("HTTP/1.1 401 "));
+    }
+
+    SECTION("No stream") {
+        server.send(conn, request("GET", "SECRET", ""));
+        REQUIRE(server.recv_all(conn).starts_with("HTTP/1.1 405 "));
+    }
+
+    SECTION("No length") {
+        server.send(conn, request("POST", "SECRET", ""));
+        REQUIRE(server.recv_all(conn).starts_with("HTTP/1.1 411 "));
+    }
+
+    SECTION("Too big") {
+        server.send(conn, request("POST", "SECRET", "Content-Length: 1000000\r\n"));
+        REQUIRE(server.recv_all(conn).starts_with("HTTP/1.1 413 "));
+    }
+}

@@ -7,6 +7,10 @@
 #include "link_content/previews.h"
 #include "wui.h"
 #include "wui_api.h"
+#include <option/has_mcp_server.h>
+#if HAS_MCP_SERVER()
+    #include "link_content/mcp_api.h"
+#endif
 #if NETWORKING_BENCHMARK_ENABLED
     #include "nhttp/networking_benchmark_selector.h"
 #endif
@@ -31,6 +35,9 @@ private:
         &validate_request,
         &prusa_link_api_v1,
         &prusa_link_api_octo,
+#if HAS_MCP_SERVER()
+        &mcp_api,
+#endif
         &usb_files,
         &previews,
         &static_file, // This touches the filesystem unconditionally, so we put it at the bottom.

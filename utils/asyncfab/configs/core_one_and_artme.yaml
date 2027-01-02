@@ -1,0 +1,23 @@
+# A Prusa CORE One and an ARTME 3D MK3. Delete the one you do not use.
+# Set the PRUSA_PASSWORD environment variable to the PrusaLink password.
+tango:
+  host: localhost
+  port: 9095
+
+devices:
+  printer:
+    class_name: CoreOne
+    module_name: asyncfab.instruments.printer.core_one
+    properties:
+      prusalink_host: 192.168.1.50  # change this
+      # serial_port: /dev/ttyACM0   # only needed with several CORE Ones
+      mesh_bed_temperature_c: 60
+
+  filament_extruder:
+    class_name: ArtmeMK3
+    module_name: asyncfab.instruments.filament_extruder.artme_mk3
+    properties:
+      serial_port: /dev/ttyUSB0     # change this, COM5 or similar on Windows
+      target_diameter_mm: 1.75
+      tolerance_mm: 0.05
+      autotune_temperature_c: 190
