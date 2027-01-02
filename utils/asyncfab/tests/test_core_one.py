@@ -85,7 +85,8 @@ def test_confirmation_covers_one_calibration_and_one_attempt(printer):
 
 def test_wizard_is_confirmed_on_the_printer(printer):
     result = printer("start_calibration", "input_shaper")
-    assert result["state"] == "succeeded"
+    assert result["state"] == "ended"  # cancelling it looks the same to us
+    assert "screen" in result["result"]["outcome"]
     assert "M1959" in World.core_one.received
 
 
@@ -98,3 +99,12 @@ def test_jobs_and_emergency(printer):
 
 def test_folder_cannot_escape_the_storage(printer):
     assert ".." in printer.error("list_files", "../secrets")
+
+
+def test_incomplete_mesh_is_a_failure(printer):
+    World.core_one.answers["M420 V T1"] = ["0.10\tNAN\t0.30"] * 3 + ["ok"]
+    printer("confirm_ready", "bed_mesh")
+    printer("start_calibration", "bed_mesh")
+    status = printer.finish()
+    assert status["state"] == "failed" and "complete" in status["error"]
+    assert "M104 S0" in World.core_one.received

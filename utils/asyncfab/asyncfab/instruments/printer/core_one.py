@@ -260,9 +260,16 @@ class CoreOne(PRINTER):
                 lambda op, g=gcode, d=description: self._run_wizard(op, g, d))
         return result
 
-    def _run_wizard(self, operation: Operation, gcode: str, what: str) -> None:
+    def _run_wizard(self, operation: Operation, gcode: str, what: str) -> dict:
         operation.begin_step(f"{what} Follow the printer's screen.")
-        self._usb.command(gcode, timeout=3 * 3600)
+        self._fail_on_error(self._usb.command(gcode, timeout=3 * 3600))
+        # The firmware answers the same whether it passed or was cancelled.
+        operation.final_state = "ended"
+        return {
+            "outcome":
+            "The wizard has closed. Whether it passed, failed or was "
+            "cancelled is only shown on the printer's screen: ask the user."
+        }
 
     def _run_motion(self, operation: Operation, gcode: str, what: str) -> None:
         operation.begin_step(what)
@@ -288,7 +295,11 @@ class CoreOne(PRINTER):
                 self._fail_on_error(self._usb.command(gcode, timeout))
             operation.begin_step("reading the result")
             rows = parsers.mesh(self._usb.command("M420 V T1", timeout=20))
-            return parsers.mesh_summary(rows)
+            summary = parsers.mesh_summary(rows)
+            if not summary["valid"]:
+                raise InstrumentError("The probing did not produce a complete "
+                                      "mesh. Check the printer's screen.")
+            return summary
         finally:
             try:
                 self._cool_down()

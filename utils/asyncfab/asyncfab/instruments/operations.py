@@ -19,6 +19,8 @@ class Operation:
         self.name = name
         self.hint = hint
         self.state = "running"
+        # A driver that cannot know the outcome sets this to "ended".
+        self.final_state = "succeeded"
         self.step = "starting"
         self.result = None
         self.error: str | None = None
@@ -36,7 +38,7 @@ class Operation:
     def run(self, work) -> None:
         try:
             self.result = work(self)
-            self.state = "succeeded"
+            self.state = self.final_state
         except Cancelled:
             self.state = "cancelled"
         except InstrumentError as e:
